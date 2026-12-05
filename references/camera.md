@@ -1,5 +1,10 @@
 # Camera on iPhone Duo
 
+Validate capture and scene accessories on physical hardware. Apple documents
+that the iOS 27.1 simulator could expose both accessory displays without an
+active capture session, a bug listed as fixed in the Xcode 27.2 release notes.
+[Xcode 27.2 release notes](https://developer.apple.com/documentation/xcode-release-notes/xcode-27_2-release-notes)
+
 Only relevant when the app uses AVFoundation or AVKit capture. If the app only
 uses `PhotosPicker`, `UIImagePickerController`, or the system camera UI, skip
 this file. Verbatim Apple pages, including full sample code, are in `apple/`:

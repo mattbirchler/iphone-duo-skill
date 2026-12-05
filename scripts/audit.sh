@@ -43,10 +43,23 @@ echo "=========================================================="
 
 echo
 echo "## Toolchain"
-xcodebuild -version 2>/dev/null | sed 's/^/    /' || echo "    xcodebuild not found"
-XV="$(xcodebuild -version 2>/dev/null | awk '/^Xcode/{print int($2)}')"
-if [ -n "${XV:-}" ] && [ "$XV" -lt 27 ]; then
-  echo "    [HIGH] Xcode $XV: apps built with Xcode 26 or earlier do not extend under the status bar and camera on iPhone Duo."
+if XCODE_VERSION="$(xcodebuild -version 2>/dev/null)"; then
+  printf '%s\n' "$XCODE_VERSION" | sed 's/^/    /'
+else
+  echo "    xcodebuild not available"
+fi
+if SDK_VERSION="$(xcrun --sdk iphoneos --show-sdk-version 2>/dev/null)"; then
+  printf '    iOS SDK: %s\n' "$SDK_VERSION"
+  case "$SDK_VERSION" in
+    27|27.0|27.0.*)
+      echo "    [HIGH] The iOS 27.0 SDK offers partial resizing. Use 27.1 or later for edge-to-edge layouts and vertical bars."
+      ;;
+    [0-9]|[0-9].*|1[0-9]|1[0-9].*|2[0-6]|2[0-6].*)
+      echo "    [HIGH] The iOS 26 SDK and earlier use the constrained Duo compatibility layout."
+      ;;
+  esac
+else
+  echo "    iOS SDK version unavailable"
 fi
 if xcrun simctl list devicetypes 2>/dev/null | grep -qi 'iPhone Duo'; then
   echo "    iPhone Duo simulator device type: available"
@@ -66,10 +79,13 @@ printf '    Capture files: %s\n' "$(search 'AVCaptureSession|AVCaptureDevice' | 
 
 echo
 echo "## Layout and resizing                        (references/layout-and-resizing.md)"
-check HIGH "Screen-based layout math"            'UIScreen\.main\.(bounds|nativeBounds)|UIScreen\.main\b.*\.(width|height)' layout-and-resizing.md
+check HIGH "Main-screen access (review size, scale, and cached screen references)" 'UIScreen\.(mainScreen|main)\b|\[UIScreen[[:space:]]+mainScreen\]' layout-and-resizing.md
 check HIGH "Idiom used (check if it drives layout)" 'userInterfaceIdiom|UI_USER_INTERFACE_IDIOM' layout-and-resizing.md
 check HIGH "Orientation used (check if it drives layout)" 'UIInterfaceOrientation|UIDeviceOrientation|UIDevice\.current\.orientation|interfaceOrientation|\.isLandscape|\.isPortrait' layout-and-resizing.md
-check MED  "Hardcoded phone-sized dimensions"    '(width|height|Width|Height)[A-Za-z]*\s*[:=]\s*(320|375|390|393|402|414|428|430|440|568|667|736|812|844|852|874|896|926|932|956)(\.0)?\b' layout-and-resizing.md
+check MED  "Window created or looked up without its scene (prefer UIWindow(windowScene:) and view.window)" '(UIApplication\.shared|sharedApplication\])[. ]\s*(keyWindow|windows)\b|UIWindow\(frame:|UIWindow alloc\] initWithFrame' layout-and-resizing.md
+# The optional group lets a type annotation sit between the name and the value,
+# as in "let screenWidth: CGFloat = 393".
+check MED  "Hardcoded phone-sized dimensions"    '(width|height|Width|Height)[A-Za-z]*\s*(:\s*[A-Za-z.]+\s*)?[:=]\s*(320|375|390|393|402|414|428|430|440|568|667|736|812|844|852|874|896|926|932|956)(\.0)?\b' layout-and-resizing.md
 check MED  "Deprecated traitCollectionDidChange" 'traitCollectionDidChange' layout-and-resizing.md
 check LOW  "Manual frames (check they recompute on layout)" '\.frame\s*=\s*CGRect\(|CGRect\(x:\s*[0-9]' layout-and-resizing.md
 
@@ -117,17 +133,16 @@ check MED  "Multicam session (not needed for display switching)" 'AVCaptureMulti
 
 echo
 echo "## Info.plist and project settings"
-for key in UIRequiresFullScreen UISupportedInterfaceOrientations UIApplicationSupportsIndirectInputEvents UIApplicationSceneManifest; do
-  hits="$(search_any "$key" '*.plist'; search_any "INFOPLIST_KEY_${key}" '*.pbxproj')"
+for key in UIRequiresFullScreen UIRequiresFullScreenIgnoredStartingWithVersion UISupportedInterfaceOrientations UIApplicationSupportsIndirectInputEvents UIApplicationSceneManifest; do
+  key_pattern="${key}([^[:alnum:]_]|$)"
+  hits="$(search_any "$key_pattern" '*.plist'; search_any "INFOPLIST_KEY_${key_pattern}" '*.pbxproj'; search_any "INFOPLIST_KEY_${key_pattern}" '*.xcconfig')"
   if [ -n "$hits" ]; then
     printf '    %s:\n' "$key"; printf '%s\n' "$hits" | head -n 6 | sed 's/^/        /'
-  else
-    printf '    %s: not found\n' "$key"
   fi
 done
-echo "    How to read these: UIRequiresFullScreen or a single orientation blocks resizing (fine only for"
-echo "    games that lock orientation). A UIKit app with no scene manifest is not scene-based, and the"
-echo "    scene lifecycle is what enables resizing and multitasking. SwiftUI App lifecycle needs no manifest."
+echo "    Confirm matches against effective build settings and the built Info.plist."
+echo "    Legacy full-screen compatibility can cause discrete resizing on iOS 27. See TN3192."
+echo "    Duo respects app orientations and can still resize on the inner display. Verify the UIKit scene lifecycle."
 
 echo
 echo "## Related, lower priority: iPhone Mirroring   (references/layout-and-resizing.md)"
@@ -140,7 +155,8 @@ fi
 
 echo
 echo "## Already adopted"
-for api in ArrangementView UIArrangementViewController reservedRegions toolbarVerticalEdge verticalBarEdge \
+for api in ArrangementView UIArrangementViewController splitArrangementAxis overlayArrangementZIndex reservedRegions \
+           onHingeChange UIHingeInteraction XCUIHinge toolbarVerticalEdge verticalBarEdge \
            toolbarVerticalBehavior preferredVerticalBarBehavior toolbarVerticalCompressionBehavior verticalBarCompressionBehavior \
            visibilityPriority axisBehavior ToolbarOverflowMenu additionalOverflowItems topBarPinnedTrailing pinnedTrailingGroup \
            presentationPlacement preferredPlacement backgroundExtensionEffect UIBackgroundExtensionView \

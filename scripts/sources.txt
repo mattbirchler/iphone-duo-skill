@@ -24,6 +24,8 @@
 /documentation/swiftui/view/splitarrangementlayoutsize(minwidth:idealwidth:maxwidth:minheight:idealheight:maxheight:)
 /documentation/swiftui/view/splitarrangementfixedlayoutsize(horizontal:vertical:)
 /documentation/swiftui/view/arrangementviewstyle(_:)
+/documentation/swiftui/environmentvalues/splitarrangementaxis
+/documentation/swiftui/environmentvalues/overlayarrangementzindex
 
 # SwiftUI: reserved regions
 /documentation/swiftui/reservedregion
@@ -122,3 +124,23 @@
 /documentation/uikit/uiarrangementviewcontroller/updatearrangement(_:animated:)
 /documentation/uikit/uiarrangementviewcontroller/state(for:)
 /documentation/uikit/uihingeinteraction/update
+
+# Prerequisites and Device Hub
+/documentation/technotes/tn3192-migrating-your-app-from-the-deprecated-uirequiresfullscreen-key
+/documentation/xcode/interacting-with-your-app-in-device-hub
+/documentation/xcode-release-notes/xcode-27_1-release-notes
+/documentation/xcode-release-notes/xcode-27_2-release-notes
+
+# UI tests for fold transitions
+/documentation/xcode-release-notes/xcode-27_3-release-notes
+/documentation/xcuiautomation/xcuidevice/hinge
+/documentation/xcuiautomation/xcuihinge
+/documentation/xcuiautomation/xcuihinge/angle
+
+# Multiple scenes
+/documentation/bundleresources/information-property-list/uiapplicationscenemanifest/uiapplicationsupportsmultiplescenes
+/documentation/uikit/uiwindowscene/activationaction
+/documentation/uikit/uiapplication/activatescenesession(for:errorhandler:)
+/documentation/uikit/uiscenesessionactivationrequest-swift.struct
+/documentation/swiftui/environmentvalues/supportsmultiplewindows
+/documentation/swiftui/environmentvalues/openwindow
