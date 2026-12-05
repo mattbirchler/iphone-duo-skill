@@ -58,17 +58,21 @@ UIKit: set both `title` and `image` on the `UIBarButtonItem`.
 **Text-only items, including Done and Cancel in sheets.** Apple's wording is
 narrower than "every item needs both": the HIG asks for a title and a symbol on
 each item "that isn't text-only", asks you to keep text-based buttons to a
-minimum, and says labels that include text stay in a horizontal bar. The docs do
-**not** say what happens to a text-only item when only a vertical bar is showing
-(overflow menu, or not shown). So:
+minimum, and says labels that include text stay in a horizontal bar.
+
+On the iOS 27.1 simulator, text-only items stayed visible in a horizontal bar
+at the top, next to the title. Only items with a symbol moved into the vertical
+bar. This held for semantic and plain placements, on the outer display, on the
+folded and the open inner display, and in a sheet on the outer display. Sheets
+on the inner display kept every item in a horizontal bar. The result is
+recorded in [field notes](field-notes.md#runtime-behavior). It has not been
+checked on a physical Duo or with enough items to fill the overflow menu.
 
 - Give Done, Cancel, Close, and Add their semantic placements
   (`.confirmationAction`, `.cancellationAction`, `.topBarPinnedTrailing`) so the
-  system knows what they are. Do not swap their text for a symbol on a guess.
-- Then look at the sheet on the outer display in the simulator and see where the
-  item went. This is one of the first things to verify in any app, since almost
-  every app has a sheet with a text Done or Cancel. Record what you see in
-  `field-notes.md`.
+  system knows what they are. Keep their text. Do not swap it for a symbol.
+- A text-only item costs a horizontal bar above the content, even where the
+  other items go vertical. Check that this is acceptable on the outer display.
 - For ordinary actions (Share, Filter, Sort), add the symbol. That case is clear.
 
 ## Requirement 3: order and group items semantically

@@ -1,8 +1,7 @@
 # Arrangement views and reserved regions
 
-Two new tools for the fold and the cameras. All of it is iOS 27.1 (beta as of
-2026-09-19), so guard with availability checks when the deployment target is
-lower. Verbatim Apple pages are in `apple/`.
+Arrangement views and reserved regions are available from iOS 27.1. Guard
+their use when the deployment target is earlier. Apple pages are in `apple/`.
 
 ## Order of preference
 
@@ -50,17 +49,28 @@ the trailing or bottom side of the fold and secondary to the leading or top
 side. Use it where the code is a `ZStack` today (playback controls over video).
 
 - `.overlayArrangementEdge(.leading / .trailing)` on a child picks which side it
-  takes when the overlay goes horizontal.
+  takes when the overlay goes horizontal. The same page declares a second
+  overload that takes a `VerticalEdge?`. Apple's discussion covers only the
+  horizontal form, so check the vertical one at runtime before relying on it.
 - The HIG says you can collapse the secondary view in an overlay arrangement
   when you do not want it to appear, but no API for that is named in the docs or
   visible in the iOS 27.1 SDK interfaces as of 2026-09-19. Limiting `axes` is
   the documented control. UIKit can read the result through
   `state(for:).isHidden`. Do not invent a modifier for this.
 
-### UIKit state
+### Reading the current arrangement
 
-`state(for: placement)` returns a `ViewState` with `isHidden`, `splitAxis`, and
-`zIndex`, so a child controller can adapt to how it is currently arranged.
+A child can adapt to how it is currently arranged.
+
+| | SwiftUI | UIKit |
+| --- | --- | --- |
+| Split axis | `@Environment(\.splitArrangementAxis)`, an `Axis?` that is `nil` outside a split arrangement | `state(for: placement).splitAxis` |
+| Overlay z-order | `@Environment(\.overlayArrangementZIndex)`, an `Int`; higher renders on top | `state(for: placement).zIndex` |
+| Hidden | none in the docs or the iOS 27.2 SDK interfaces | `state(for: placement).isHidden` |
+
+Verbatim pages: `apple/documentation_swiftui_environmentvalues_splitarrangementaxis.md`,
+`apple/documentation_swiftui_environmentvalues_overlayarrangementzindex.md`,
+`apple/documentation_uikit_uiarrangementviewcontroller_viewstate.md`.
 
 ### Rules
 
@@ -100,7 +110,10 @@ Two kinds:
   (and grows into the Dynamic Island for Live Activities). The **inner camera is
   an occlusion only while the camera is active**.
 - `.division`: content splits into separate areas. The fold. **Active only when
-  the device is partially open**; inactive when fully open.
+  the device is partially open**; inactive when fully open. Apple's discussion
+  says "partially open or closed", but on the iOS 27.1 simulator a view on the
+  closed outer display received no division region, not even with
+  `includeInactive`.
 
 Each region has `frame` (in the view's coordinate space, margins included),
 `margins` (the padding for interactive content that is already part of the
@@ -121,15 +134,16 @@ GeometryReader { proxy in
 
 Things that are easy to get wrong:
 
-- **Check `isActive`, and verify what the query returns.** Apple's docs disagree
-  with themselves here: the method discussion says it returns every region that
-  intersects the view "regardless of whether they are currently active", while
-  `QueryOptions.includeInactive` implies inactive regions are left out unless
-  you ask. Do not assume either. Log the regions on the simulator in the flat
-  and partially folded poses and see what comes back, then filter on `isActive`
-  explicitly so the code is right under both readings. Apple's design guidance
-  is to move only what is necessary, so a flat screen should not rearrange
-  itself around an inactive fold.
+- **The default query returns only active regions.** Apple's docs and the
+  iOS 27.1 simulator agree, in SwiftUI and UIKit alike. With `includeInactive`
+  the fold of a fully open device and an unused inner camera come back with
+  `isActive == false`. When you pass that option to reserve room in advance,
+  check `isActive` before treating a region as an obstacle. Apple's design
+  guidance is to move only what is necessary, so a flat screen should not
+  rearrange itself around an inactive fold.
+- **Frames can extend past the view.** A sheet's regions started at negative
+  coordinates, and a fold region can overlap the edge of a view that only
+  touches its margins.
 - **Right-to-left.** Hardware does not flip with language, but by default
   SwiftUI mirrors region frames (`layoutDirectionBehavior: .mirrors`) so a
   `Layout`, which also mirrors its subviews, can compare frames directly. Pass

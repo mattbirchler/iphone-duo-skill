@@ -2,7 +2,7 @@
 
 An agent skill that audits an iOS app against Apple's iPhone Duo requirements, fixes what it finds, and checks the result on the Duo simulator. It works with any coding agent that reads `SKILL.md` files, such as Claude Code or Codex.
 
-The Duo APIs shipped in iOS 27.0 and 27.1, after most models' training data ends. Without the docs, an agent guesses at signatures. The skill makes it look them up.
+The skill uses Apple's documentation and the installed SDK to verify API signatures and availability.
 
 ## Install
 
@@ -21,6 +21,6 @@ If your agent has no skills folder, clone the repo anywhere and tell the agent t
 
 Open your iOS project in your agent and ask it to get the app ready for iPhone Duo. Say "audit only" if you want the report without code changes.
 
-You need Xcode 27.1 for the iPhone Duo simulator.
+Use Xcode 27.1 or later with a compatible runtime for the iPhone Duo simulator.
 
 MIT licensed.

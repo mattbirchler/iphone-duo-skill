@@ -27,9 +27,13 @@ BASE = "https://developer.apple.com"
 def fetch(path):
     path = path.replace(BASE, "").split("#")[0].split("?")[0].rstrip("/")
     url = f"{BASE}/tutorials/data{path}.json"
-    r = subprocess.run(["curl", "-sfL", url], capture_output=True, text=True)
+    r = subprocess.run(
+        ["curl", "-fsSL", "--connect-timeout", "10", "--max-time", "30", url],
+        capture_output=True,
+        text=True,
+    )
     if r.returncode != 0:
-        raise RuntimeError(f"fetch failed ({r.returncode}): {url}")
+        raise RuntimeError(f"fetch failed ({r.returncode}): {r.stderr.strip() or url}")
     return path, json.loads(r.stdout)
 
 
@@ -103,7 +107,9 @@ def render(path, d):
     out.append("# " + meta.get("title", path))
     out.append("")
     out.append("Source: " + BASE + path)
-    platforms = meta.get("platforms") or []
+    # Apple lists some platforms without a version. Printing those would read
+    # as an availability claim, so keep only the entries that carry one.
+    platforms = [p for p in meta.get("platforms") or [] if p.get("introducedAt")]
     if platforms:
         out.append("Availability: " + ", ".join(
             f"{p.get('name')} {p.get('introducedAt')}"
@@ -127,6 +133,15 @@ def render(path, d):
                 out.append("```swift")
                 out.append("".join(t["text"] for t in dd["tokens"]).strip())
                 out.append("```\n")
+                # Overloads that share this page. Without them a variant such
+                # as the VerticalEdge form of overlayArrangementEdge is lost.
+                others = (dd.get("otherDeclarations") or {}).get("declarations") or []
+                if others:
+                    out.append("Other overloads documented on this page:\n")
+                    out.append("```swift")
+                    for o in others:
+                        out.append("".join(t["text"] for t in o["tokens"]).strip())
+                    out.append("```\n")
         elif kind == "parameters":
             out.append("\n## Parameters\n")
             for p in s.get("parameters", []):
@@ -160,7 +175,8 @@ def main(argv):
         return 0
 
     check = "--check" in argv
-    os.makedirs(OUT, exist_ok=True)
+    if not check:
+        os.makedirs(OUT, exist_ok=True)
     changed, failed = [], []
     for src in sources():
         try:
